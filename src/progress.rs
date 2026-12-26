@@ -66,7 +66,7 @@ impl ProgressTracker {
             if let Some(history) = self.progress_history.get_mut(id) {
                 history.push((now, progress));
             }
-            if goal.started_at.is_some() && self.start_times.get(id).is_none() {
+            if goal.started_at.is_some() && !self.start_times.contains_key(id) {
                 self.start_times.insert(id.to_string(), now);
             }
             true
@@ -125,7 +125,7 @@ impl ProgressTracker {
         if actual_delta <= 0.0 { return None; }
 
         let remaining = 1.0 - last.1;
-        let rate = actual_delta as f64 / elapsed as f64;
+        let rate = actual_delta / elapsed as f64;
         let estimated = (remaining / rate) as u64;
         let now = Self::now_ms();
         Some(now + estimated)
