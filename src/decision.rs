@@ -27,21 +27,17 @@ impl Condition {
         match self {
             Condition::Always => true,
             Condition::Never => false,
-            Condition::Eq(key, value) => {
-                context.get(key).map(|v| v == value).unwrap_or(false)
-            }
-            Condition::Gt(key, threshold) => {
-                context.get(key)
-                    .and_then(|v| v.parse::<f64>().ok())
-                    .map(|v| v > *threshold)
-                    .unwrap_or(false)
-            }
-            Condition::Lt(key, threshold) => {
-                context.get(key)
-                    .and_then(|v| v.parse::<f64>().ok())
-                    .map(|v| v < *threshold)
-                    .unwrap_or(false)
-            }
+            Condition::Eq(key, value) => context.get(key).map(|v| v == value).unwrap_or(false),
+            Condition::Gt(key, threshold) => context
+                .get(key)
+                .and_then(|v| v.parse::<f64>().ok())
+                .map(|v| v > *threshold)
+                .unwrap_or(false),
+            Condition::Lt(key, threshold) => context
+                .get(key)
+                .and_then(|v| v.parse::<f64>().ok())
+                .map(|v| v < *threshold)
+                .unwrap_or(false),
             Condition::And(a, b) => a.evaluate(context) && b.evaluate(context),
             Condition::Or(a, b) => a.evaluate(context) || b.evaluate(context),
             Condition::Not(c) => !c.evaluate(context),
@@ -58,7 +54,10 @@ pub struct Action {
 
 impl Action {
     pub fn new(name: &str) -> Self {
-        Self { name: name.to_string(), params: HashMap::new() }
+        Self {
+            name: name.to_string(),
+            params: HashMap::new(),
+        }
     }
 
     pub fn with_param(mut self, key: &str, value: &str) -> Self {
@@ -103,9 +102,18 @@ impl DecisionTree {
         actions
     }
 
-    fn evaluate_node(&self, node: &DecisionNode, context: &HashMap<String, String>, actions: &mut Vec<Action>) {
+    fn evaluate_node(
+        &self,
+        node: &DecisionNode,
+        context: &HashMap<String, String>,
+        actions: &mut Vec<Action>,
+    ) {
         match node {
-            DecisionNode::Branch { condition, then_branch, else_branch } => {
+            DecisionNode::Branch {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
                 if condition.evaluate(context) {
                     self.evaluate_node(then_branch, context, actions);
                 } else {
@@ -133,12 +141,12 @@ impl DecisionTree {
 
     fn count_in_node(&self, node: &DecisionNode) -> usize {
         match node {
-            DecisionNode::Branch { then_branch, else_branch, .. } => {
-                self.count_in_node(then_branch) + self.count_in_node(else_branch)
-            }
-            DecisionNode::Sequence(nodes) => {
-                nodes.iter().map(|n| self.count_in_node(n)).sum()
-            }
+            DecisionNode::Branch {
+                then_branch,
+                else_branch,
+                ..
+            } => self.count_in_node(then_branch) + self.count_in_node(else_branch),
+            DecisionNode::Sequence(nodes) => nodes.iter().map(|n| self.count_in_node(n)).sum(),
             DecisionNode::Action(_) | DecisionNode::Default(_) => 1,
         }
     }
@@ -150,9 +158,11 @@ impl DecisionTree {
 
     fn depth_of(&self, node: &DecisionNode) -> usize {
         match node {
-            DecisionNode::Branch { then_branch, else_branch, .. } => {
-                1 + self.depth_of(then_branch).max(self.depth_of(else_branch))
-            }
+            DecisionNode::Branch {
+                then_branch,
+                else_branch,
+                ..
+            } => 1 + self.depth_of(then_branch).max(self.depth_of(else_branch)),
             DecisionNode::Sequence(nodes) => {
                 1 + nodes.iter().map(|n| self.depth_of(n)).max().unwrap_or(0)
             }
@@ -230,7 +240,9 @@ mod tests {
     #[test]
     fn condition_not() {
         let ctx: HashMap<String, String> = HashMap::new();
-        assert!(Condition::Not(Box::new(Condition::Eq("missing".into(), "val".into()))).evaluate(&ctx));
+        assert!(
+            Condition::Not(Box::new(Condition::Eq("missing".into(), "val".into()))).evaluate(&ctx)
+        );
     }
 
     #[test]

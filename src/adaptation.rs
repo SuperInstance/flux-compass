@@ -1,5 +1,5 @@
-use crate::goal::Goal;
 use crate::decision::DecisionTree;
+use crate::goal::Goal;
 
 /// Available system resources.
 #[derive(Debug, Clone)]
@@ -11,21 +11,32 @@ pub struct Resources {
 
 impl Resources {
     pub fn new(compute: f64, memory: f64, network: f64) -> Self {
-        Self { compute, memory, network }
+        Self {
+            compute,
+            memory,
+            network,
+        }
     }
 
     pub fn unlimited() -> Self {
-        Self { compute: f64::MAX, memory: f64::MAX, network: f64::MAX }
+        Self {
+            compute: f64::MAX,
+            memory: f64::MAX,
+            network: f64::MAX,
+        }
     }
 
     pub fn zero() -> Self {
-        Self { compute: 0.0, memory: 0.0, network: 0.0 }
+        Self {
+            compute: 0.0,
+            memory: 0.0,
+            network: 0.0,
+        }
     }
 
     /// Check if resources can accommodate a goal's requirements.
     pub fn can_run(&self, goal: &Goal) -> bool {
-        self.compute >= goal.required_compute
-            && self.memory >= goal.required_memory
+        self.compute >= goal.required_compute && self.memory >= goal.required_memory
     }
 
     /// Subtract a goal's resource requirements.
@@ -55,7 +66,9 @@ impl Resources {
 
     /// Calculate utilization percentage (0-1) for compute.
     pub fn compute_utilization(&self, max: &Resources) -> f64 {
-        if max.compute <= 0.0 { return 0.0; }
+        if max.compute <= 0.0 {
+            return 0.0;
+        }
         (1.0 - self.compute / max.compute).clamp(0.0, 1.0)
     }
 }
@@ -109,13 +122,18 @@ impl AdaptationEngine {
 
     /// Get all recorded outcomes for a specific goal.
     pub fn outcomes_for(&self, goal_id: &str) -> Vec<&Outcome> {
-        self.outcomes.iter().filter(|o| o.goal_id == goal_id).collect()
+        self.outcomes
+            .iter()
+            .filter(|o| o.goal_id == goal_id)
+            .collect()
     }
 
     /// Calculate success rate for a goal (0.0 to 1.0).
     pub fn success_rate(&self, goal_id: &str) -> f64 {
         let outcomes = self.outcomes_for(goal_id);
-        if outcomes.is_empty() { return 1.0; }
+        if outcomes.is_empty() {
+            return 1.0;
+        }
         let successes = outcomes.iter().filter(|o| o.success).count();
         successes as f64 / outcomes.len() as f64
     }
@@ -123,7 +141,9 @@ impl AdaptationEngine {
     /// Calculate average duration for a goal.
     pub fn avg_duration(&self, goal_id: &str) -> Option<f64> {
         let outcomes = self.outcomes_for(goal_id);
-        if outcomes.is_empty() { return None; }
+        if outcomes.is_empty() {
+            return None;
+        }
         let total: u64 = outcomes.iter().map(|o| o.duration_ms).sum();
         Some(total as f64 / outcomes.len() as f64)
     }
@@ -153,10 +173,15 @@ impl AdaptationEngine {
     /// Suggest resource adjustment based on duration trends.
     pub fn suggest_resource_adjustment(&mut self, goal: &Goal) -> Option<Adjustment> {
         let outcomes = self.outcomes_for(&goal.id);
-        if outcomes.len() < 3 { return None; }
+        if outcomes.len() < 3 {
+            return None;
+        }
 
         let avg_dur = self.avg_duration(&goal.id).unwrap_or(0.0);
-        let slow_outcomes: Vec<_> = outcomes.iter().filter(|o| o.duration_ms as f64 > avg_dur * 1.5).collect();
+        let slow_outcomes: Vec<_> = outcomes
+            .iter()
+            .filter(|o| o.duration_ms as f64 > avg_dur * 1.5)
+            .collect();
         if slow_outcomes.len() as f64 / outcomes.len() as f64 > 0.5 {
             let factor = 1.0 + self.learning_rate;
             let new_compute = (goal.required_compute * factor).min(1000.0);
@@ -165,7 +190,10 @@ impl AdaptationEngine {
                 field: "compute".to_string(),
                 old_value: goal.required_compute.to_string(),
                 new_value: new_compute.to_string(),
-                reason: format!("Tasks running slow (avg {:.0}ms), increasing compute allocation", avg_dur),
+                reason: format!(
+                    "Tasks running slow (avg {:.0}ms), increasing compute allocation",
+                    avg_dur
+                ),
             };
             self.adjustments.push(adj.clone());
             return Some(adj);
@@ -174,11 +202,10 @@ impl AdaptationEngine {
     }
 
     /// Apply all suggested adjustments to a goal and scheduler.
-    pub fn apply_adjustments(
-        &self,
-        goal: &mut Goal,
-    ) -> Vec<&Adjustment> {
-        let goal_adjustments: Vec<&Adjustment> = self.adjustments.iter()
+    pub fn apply_adjustments(&self, goal: &mut Goal) -> Vec<&Adjustment> {
+        let goal_adjustments: Vec<&Adjustment> = self
+            .adjustments
+            .iter()
             .filter(|a| a.goal_id == goal.id)
             .collect();
 
@@ -231,7 +258,10 @@ pub struct ResourceAwarePlanner {
 impl ResourceAwarePlanner {
     pub fn new(available: Resources) -> Self {
         let max = available.clone();
-        Self { available, max_resources: max }
+        Self {
+            available,
+            max_resources: max,
+        }
     }
 
     /// Given a list of goals, return those that can be executed with available resources.
@@ -249,7 +279,9 @@ impl ResourceAwarePlanner {
 
     /// Calculate a feasibility score (0.0-1.0) for a set of goals.
     pub fn feasibility_score(&self, goals: &[Goal]) -> f64 {
-        if goals.is_empty() { return 1.0; }
+        if goals.is_empty() {
+            return 1.0;
+        }
         let feasible = self.plan(goals);
         feasible.len() as f64 / goals.len() as f64
     }
@@ -266,25 +298,25 @@ impl ResourceAwarePlanner {
 
     /// Build a decision tree that routes based on resource availability.
     pub fn resource_decision_tree(&self, goal: &Goal) -> DecisionTree {
-        use crate::decision::{Condition, DecisionNode, Action};
+        use crate::decision::{Action, Condition, DecisionNode};
 
         let can_compute = Condition::Gt("available_compute".into(), goal.required_compute);
         let can_memory = Condition::Gt("available_memory".into(), goal.required_memory);
-        let both = Condition::And(
-            Box::new(can_compute),
-            Box::new(can_memory),
-        );
+        let both = Condition::And(Box::new(can_compute), Box::new(can_memory));
 
         DecisionTree::new(DecisionNode::Branch {
             condition: both,
-            then_branch: Box::new(DecisionNode::Action(Action::new("execute_goal")
-                .with_param("goal_id", &goal.id))),
+            then_branch: Box::new(DecisionNode::Action(
+                Action::new("execute_goal").with_param("goal_id", &goal.id),
+            )),
             else_branch: Box::new(DecisionNode::Branch {
                 condition: Condition::Gt("available_compute".into(), goal.required_compute * 0.5),
-                then_branch: Box::new(DecisionNode::Action(Action::new("queue_goal")
-                    .with_param("goal_id", &goal.id))),
-                else_branch: Box::new(DecisionNode::Action(Action::new("defer_goal")
-                    .with_param("goal_id", &goal.id))),
+                then_branch: Box::new(DecisionNode::Action(
+                    Action::new("queue_goal").with_param("goal_id", &goal.id),
+                )),
+                else_branch: Box::new(DecisionNode::Action(
+                    Action::new("defer_goal").with_param("goal_id", &goal.id),
+                )),
             }),
         })
     }
@@ -296,7 +328,9 @@ mod tests {
     use std::collections::HashMap;
 
     fn make_goal(id: &str, compute: f64, memory: f64) -> Goal {
-        Goal::new(id, id).with_resources(compute, memory).with_priority(5)
+        Goal::new(id, id)
+            .with_resources(compute, memory)
+            .with_priority(5)
     }
 
     // --- Resources tests ---
@@ -459,11 +493,11 @@ mod tests {
         ];
         let plan = planner.plan(&goals);
         assert_eq!(plan.len(), 2); // big (80+80 > 100)... wait
-        // big: compute=80, memory=80 < 100 ✓
-        // remaining: 20, 20
-        // small: compute=20, memory=20 ✓
-        // remaining: 0, 0
-        // tiny: compute=5, memory=5 > 0 ✗
+                                   // big: compute=80, memory=80 < 100 ✓
+                                   // remaining: 20, 20
+                                   // small: compute=20, memory=20 ✓
+                                   // remaining: 0, 0
+                                   // tiny: compute=5, memory=5 > 0 ✗
         assert_eq!(plan[0].id, "big");
         assert_eq!(plan[1].id, "small");
     }
@@ -477,7 +511,7 @@ mod tests {
             make_goal("c", 100.0, 100.0),
         ];
         let score = planner.feasibility_score(&goals);
-        assert!((score - 2.0/3.0).abs() < 1e-9);
+        assert!((score - 2.0 / 3.0).abs() < 1e-9);
     }
 
     #[test]

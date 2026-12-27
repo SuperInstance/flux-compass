@@ -30,10 +30,10 @@ pub struct Goal {
     pub id: String,
     pub name: String,
     pub description: String,
-    pub priority: u32,  // higher = more important
+    pub priority: u32, // higher = more important
     pub status: GoalStatus,
     pub sub_goals: Vec<Goal>,
-    pub progress: f64,  // 0.0 to 1.0
+    pub progress: f64, // 0.0 to 1.0
     pub required_compute: f64,
     pub required_memory: f64,
     pub tags: Vec<String>,
@@ -135,20 +135,26 @@ impl Goal {
         if self.sub_goals.is_empty() {
             return self.progress;
         }
-        let total: f64 = self.sub_goals.iter().map(|sg| sg.aggregate_progress()).sum();
+        let total: f64 = self
+            .sub_goals
+            .iter()
+            .map(|sg| sg.aggregate_progress())
+            .sum();
         total / self.sub_goals.len() as f64
     }
 
     /// Check if all sub-goals are completed.
     pub fn all_sub_goals_completed(&self) -> bool {
-        self.sub_goals.iter().all(|sg| sg.status == GoalStatus::Completed)
+        self.sub_goals
+            .iter()
+            .all(|sg| sg.status == GoalStatus::Completed)
     }
 
     /// Check if any sub-goal is blocked or failed.
     pub fn has_blocked_sub_goals(&self) -> bool {
-        self.sub_goals.iter().any(|sg| {
-            sg.status == GoalStatus::Blocked || sg.status == GoalStatus::Failed
-        })
+        self.sub_goals
+            .iter()
+            .any(|sg| sg.status == GoalStatus::Blocked || sg.status == GoalStatus::Failed)
     }
 
     pub fn now_ms() -> u64 {
@@ -185,12 +191,9 @@ impl GoalDecomposer {
     pub fn decompose_phases(goal: &Goal, phases: &[&str]) -> Vec<Goal> {
         let mut sub_goals = Vec::new();
         for (i, phase) in phases.iter().enumerate() {
-            let sub = Goal::new(
-                &format!("{}_phase_{}", goal.id, i),
-                phase,
-            )
-            .with_priority(goal.priority)
-            .with_resources(goal.required_compute, goal.required_memory);
+            let sub = Goal::new(&format!("{}_phase_{}", goal.id, i), phase)
+                .with_priority(goal.priority)
+                .with_resources(goal.required_compute, goal.required_memory);
             sub_goals.push(sub);
         }
         sub_goals
@@ -205,7 +208,9 @@ pub struct PriorityScheduler {
 
 impl PriorityScheduler {
     pub fn new() -> Self {
-        Self { goals: HashMap::new() }
+        Self {
+            goals: HashMap::new(),
+        }
     }
 
     /// Add a goal to the scheduler.
@@ -228,7 +233,8 @@ impl PriorityScheduler {
     pub fn scheduled(&self) -> Vec<&Goal> {
         let mut goals: Vec<&Goal> = self.goals.values().collect();
         goals.sort_by(|a, b| {
-            b.priority.cmp(&a.priority)
+            b.priority
+                .cmp(&a.priority)
                 .then_with(|| a.created_at.cmp(&b.created_at))
         });
         goals
@@ -247,15 +253,18 @@ impl PriorityScheduler {
             .into_iter()
             .filter(|g| {
                 g.status == GoalStatus::Pending
-                && g.required_compute <= available_compute
-                && g.required_memory <= available_memory
+                    && g.required_compute <= available_compute
+                    && g.required_memory <= available_memory
             })
             .collect()
     }
 
     /// Get goals by status.
     pub fn by_status(&self, status: &GoalStatus) -> Vec<&Goal> {
-        self.goals.values().filter(|g| &g.status == status).collect()
+        self.goals
+            .values()
+            .filter(|g| &g.status == status)
+            .collect()
     }
 
     /// Get a goal by ID.
@@ -283,7 +292,10 @@ impl PriorityScheduler {
         for g in self.goals.values() {
             *by_status.entry(g.status.clone()).or_insert(0usize) += 1;
         }
-        SchedulerSummary { by_status, total: self.goals.len() }
+        SchedulerSummary {
+            by_status,
+            total: self.goals.len(),
+        }
     }
 }
 
@@ -402,12 +414,14 @@ mod tests {
 
     #[test]
     fn decompose_equally() {
-        let parent = Goal::new("g1", "Big Task").with_priority(5).with_resources(10.0, 8.0);
+        let parent = Goal::new("g1", "Big Task")
+            .with_priority(5)
+            .with_resources(10.0, 8.0);
         let subs = GoalDecomposer::decompose_equally(&parent, 3);
         assert_eq!(subs.len(), 3);
         for sub in &subs {
             assert_eq!(sub.priority, 5);
-            assert!((sub.required_compute - 10.0/3.0).abs() < 1e-9);
+            assert!((sub.required_compute - 10.0 / 3.0).abs() < 1e-9);
         }
     }
 

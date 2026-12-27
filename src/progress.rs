@@ -89,7 +89,9 @@ impl ProgressTracker {
             direct_progress: goal.progress,
             aggregate_progress: goal.aggregate_progress(),
             sub_goal_count: goal.sub_goals.len(),
-            completed_sub_goals: goal.sub_goals.iter()
+            completed_sub_goals: goal
+                .sub_goals
+                .iter()
                 .filter(|sg| sg.status == GoalStatus::Completed)
                 .count(),
             estimated_completion_ms: estimated,
@@ -100,7 +102,8 @@ impl ProgressTracker {
 
     /// Get progress snapshots for all tracked goals.
     pub fn all_progress(&self) -> Vec<GoalProgress> {
-        self.goals.keys()
+        self.goals
+            .keys()
             .filter_map(|id| self.progress_of(id))
             .collect()
     }
@@ -108,21 +111,29 @@ impl ProgressTracker {
     /// Estimate time to completion based on historical progress rate.
     pub fn estimate_completion(&self, id: &str) -> Option<u64> {
         let goal = self.goals.get(id)?;
-        if goal.progress >= 1.0 { return Some(0); }
+        if goal.progress >= 1.0 {
+            return Some(0);
+        }
 
         let history = self.progress_history.get(id)?;
-        if history.len() < 2 { return None; }
+        if history.len() < 2 {
+            return None;
+        }
 
         let first = &history[0];
         let last = history.last().unwrap();
 
         let elapsed = last.0.saturating_sub(first.0);
-        if elapsed == 0 { return None; }
+        if elapsed == 0 {
+            return None;
+        }
 
         let _progress_delta = last.1 - first.0 as f64 * 0.0; // simplified
-        // Calculate rate: progress per millisecond
+                                                             // Calculate rate: progress per millisecond
         let actual_delta = last.1 - first.1;
-        if actual_delta <= 0.0 { return None; }
+        if actual_delta <= 0.0 {
+            return None;
+        }
 
         let remaining = 1.0 - last.1;
         let rate = actual_delta / elapsed as f64;
@@ -133,40 +144,48 @@ impl ProgressTracker {
 
     /// Get goals that are on track (progress increasing over time).
     pub fn on_track(&self) -> Vec<String> {
-        self.goals.keys().filter(|id| {
-            let history = self.progress_history.get(*id);
-            match history {
-                Some(h) if h.len() >= 2 => {
-                    let last = h.last().unwrap().1;
-                    let prev = h[h.len() - 2].1;
-                    last >= prev
+        self.goals
+            .keys()
+            .filter(|id| {
+                let history = self.progress_history.get(*id);
+                match history {
+                    Some(h) if h.len() >= 2 => {
+                        let last = h.last().unwrap().1;
+                        let prev = h[h.len() - 2].1;
+                        last >= prev
+                    }
+                    _ => false,
                 }
-                _ => false,
-            }
-        }).cloned().collect()
+            })
+            .cloned()
+            .collect()
     }
 
     /// Get goals that are stalled (progress not increasing).
     pub fn stalled(&self) -> Vec<String> {
-        self.goals.keys().filter(|id| {
-            let history = self.progress_history.get(*id);
-            match history {
-                Some(h) if h.len() >= 2 => {
-                    let last = h.last().unwrap().1;
-                    let prev = h[h.len() - 2].1;
-                    last <= prev && last < 1.0
+        self.goals
+            .keys()
+            .filter(|id| {
+                let history = self.progress_history.get(*id);
+                match history {
+                    Some(h) if h.len() >= 2 => {
+                        let last = h.last().unwrap().1;
+                        let prev = h[h.len() - 2].1;
+                        last <= prev && last < 1.0
+                    }
+                    _ => false,
                 }
-                _ => false,
-            }
-        }).cloned().collect()
+            })
+            .cloned()
+            .collect()
     }
 
     /// Get overall progress across all goals.
     pub fn overall_progress(&self) -> f64 {
-        if self.goals.is_empty() { return 0.0; }
-        let total: f64 = self.goals.values()
-            .map(|g| g.aggregate_progress())
-            .sum();
+        if self.goals.is_empty() {
+            return 0.0;
+        }
+        let total: f64 = self.goals.values().map(|g| g.aggregate_progress()).sum();
         total / self.goals.len() as f64
     }
 

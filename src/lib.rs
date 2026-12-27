@@ -1,4 +1,11 @@
-#![allow(clippy::new_without_default, clippy::map_entry, clippy::unnecessary_map_or, clippy::useless_conversion)]
+#![doc = include_str!("../README.md")]
+#![forbid(unsafe_code)]
+#![allow(
+    clippy::new_without_default,
+    clippy::map_entry,
+    clippy::unnecessary_map_or,
+    clippy::useless_conversion
+)]
 
 #[derive(Clone, Debug, Copy, PartialEq)]
 pub enum Direction {
@@ -28,7 +35,11 @@ pub struct Compass {
 
 fn normalize(deg: f64) -> f64 {
     let d = deg % 360.0;
-    if d < 0.0 { d + 360.0 } else { d }
+    if d < 0.0 {
+        d + 360.0
+    } else {
+        d
+    }
 }
 
 impl Compass {
@@ -99,13 +110,22 @@ impl Compass {
 /// Angular difference from `from` to `to` in [-180, 180].
 pub fn diff(from: f64, to: f64) -> f64 {
     let d = normalize(to) - normalize(from);
-    if d > 180.0 { d - 360.0 } else if d < -180.0 { d + 360.0 } else { d }
+    if d > 180.0 {
+        d - 360.0
+    } else if d < -180.0 {
+        d + 360.0
+    } else {
+        d
+    }
 }
 
 /// Unit vector for a heading in degrees (0=N, 90=E).
 pub fn forward(heading: f64) -> Vec2 {
     let rad = normalize(heading).to_radians();
-    Vec2 { x: rad.sin(), y: -rad.cos() }
+    Vec2 {
+        x: rad.sin(),
+        y: -rad.cos(),
+    }
 }
 
 pub fn distance(a: Vec2, b: Vec2) -> f64 {
@@ -118,17 +138,17 @@ pub fn angle_between(from: Vec2, to: Vec2) -> f64 {
     normalize(dx.atan2(-dy).to_degrees())
 }
 
+pub mod adaptation;
 pub mod decision;
 pub mod goal;
-pub mod adaptation;
 pub mod progress;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::decision::{Condition, DecisionNode, DecisionTree, Action};
+    use crate::adaptation::{AdaptationEngine, Outcome, ResourceAwarePlanner, Resources};
+    use crate::decision::{Action, Condition, DecisionNode, DecisionTree};
     use crate::goal::{Goal, GoalDecomposer, PriorityScheduler};
-    use crate::adaptation::{Resources, AdaptationEngine, Outcome, ResourceAwarePlanner};
     use crate::progress::ProgressTracker;
     use std::collections::HashMap;
 
@@ -252,7 +272,9 @@ mod tests {
         let mut c = Compass::new(0.0);
         c.set_target(90.0);
         for _ in 0..1000 {
-            if c.tick(0.016) { break; }
+            if c.tick(0.016) {
+                break;
+            }
         }
         assert!(c.facing(c.target_heading, 1.0));
     }
@@ -269,7 +291,9 @@ mod tests {
         let mut c = Compass::new(0.0);
         c.set_target(270.0); // Shortest path: -90
         for _ in 0..2000 {
-            if c.tick(0.016) { break; }
+            if c.tick(0.016) {
+                break;
+            }
         }
         assert!((c.heading - 270.0).abs() < 1.0);
     }
@@ -376,7 +400,9 @@ mod tests {
     #[test]
     fn integration_full_pipeline() {
         // 1. Create and decompose a goal
-        let goal = Goal::new("pipeline", "Data Pipeline").with_priority(8).with_resources(50.0, 30.0);
+        let goal = Goal::new("pipeline", "Data Pipeline")
+            .with_priority(8)
+            .with_resources(50.0, 30.0);
         let phases = GoalDecomposer::decompose_phases(&goal, &["Extract", "Transform", "Load"]);
 
         // 2. Schedule with priority

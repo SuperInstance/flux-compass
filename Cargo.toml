@@ -1,4 +1,5 @@
 [package]
+documentation = "https://docs.rs/flux-compass"
 description = "Heading and orientation engine with spring-damper physics, cardinal direction mapping, and distance calculations for FLUX agents"
 license = "MIT"
 repository = "https://github.com/SuperInstance/flux-compass"
@@ -6,5 +7,5 @@ readme = "README.md"
 keywords = ["heading", "orientation", "geometry", "flux", "physics"]
 categories = ["science", "mathematics", "simulation"]
 name = "flux-compass"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
